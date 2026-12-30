@@ -52,6 +52,24 @@ Semaphore >> consumeAllSignals [
 ]
 
 { #category : 'mutual exclusion' }
+Semaphore >> consumeForHandoff: handoffBlock ifNotTransferred: recoveryBlock [
+	"Wait to consume a signal from the receiver, then evaluate handoffBlock which transfers
+	responsibility for re-signaling the receiver. If this process is terminated after consuming
+	a signal and before handoff completes, evaluate recoveryBlock and restore the signal."
+
+	| consumed |
+	consumed := false.
+	[
+		consumed := true.
+		self wait.
+		handoffBlock value.
+		consumed := false
+	] ensure: [
+		consumed ifTrue: [
+			recoveryBlock value ifTrue: [ self signal ] ] ]
+]
+
+{ #category : 'mutual exclusion' }
 Semaphore >> critical: mutuallyExcludedBlock [
 	"Evaluate mutuallyExcludedBlock only if the receiver is not currently in
 	the process of running the critical: message. If the receiver is, evaluate
@@ -169,7 +187,8 @@ Semaphore >> handleProcessTerminationOfWaitingContext: suspendedContext [
 	method := suspendedContext homeMethod.
 	^ ((method == (Semaphore compiledMethodAt: #critical:)
 		or: [ method == (Semaphore compiledMethodAt: #criticalReleasingOnError:)
-			or: [ method == (Semaphore compiledMethodAt: #criticalAcquire:) ] ])
+			or: [ method == (Semaphore compiledMethodAt: #criticalAcquire:)
+				or: [ method == (Semaphore compiledMethodAt: #consumeForHandoff:ifNotTransferred:) ] ] ])
 		and: [ suspendedContext home receiver == self ])
 			ifTrue: [ suspendedContext home ]
 			ifFalse: [ suspendedContext ]
