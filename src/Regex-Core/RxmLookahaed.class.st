@@ -67,3 +67,10 @@ RxmLookahaed >> matchAgainst: aMatcher [
 	^ result = positive
 		and: [ next matchAgainst: aMatcher ]
 ]
+
+{ #category : 'copying' }
+RxmLookahaed >> postCopyUsing: aDictionary [
+
+	super postCopyUsing: aDictionary.
+	lookahead ifNotNil: [ lookahead := lookahead copyUsing: aDictionary ]
+]
